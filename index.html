@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>GwYw App</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif;}
+body{display:flex;height:100vh;background:#000;color:#fff;}
+#leftPanel{width:25%;background:#111;display:flex;flex-direction:column;padding:10px;}
+#logo{font-weight:bold;font-size:20px;margin-bottom:20px;display:flex;align-items:center;}
+#logo span{margin-left:8px;font-size:18px;color:#0ff;}
+#menuLinks a{color:#fff;text-decoration:none;padding:10px 0;display:block;font-weight:bold;cursor:pointer;transition:0.2s;}
+#menuLinks a:hover{color:#0ff;}
+#msgCounter{margin-top:auto;text-align:center;font-size:13px;}
+#adDiv{width:100%;height:60px;background:#444;text-align:center;line-height:60px;margin-top:5px;border-radius:8px;cursor:pointer;transition:0.2s;font-weight:bold;}
+#adDiv:hover{background:#555;}
+#rightPanel{width:75%;display:flex;flex-direction:column;background:#000;color:#fff;position:relative;}
+#topBar{display:flex;justify-content:space-between;align-items:center;background:#111;color:white;padding:12px;border-bottom:1px solid #444;font-weight:bold;}
+#chatbox{flex:1;padding:15px;overflow-y:auto;display:flex;flex-direction:column;scroll-behavior:smooth;}
+.user-msg{align-self:flex-end;background:#222;color:#fff;padding:8px 14px;border-radius:18px;margin:5px;max-width:60%;box-shadow:0 0 5px #000;}
+.ai-msg{align-self:flex-start;background:#0ff;color:#000;padding:8px 14px;border-radius:18px;margin:5px;max-width:60%;box-shadow:0 0 5px #000;}
+#inputArea{display:flex;padding:10px;background:#111;border-top:1px solid #444;}
+#userInput{flex:1;padding:10px;border-radius:12px;border:1px solid #444;background:#000;color:#fff;}
+#sendBtn{padding:10px 16px;margin-left:5px;border:none;border-radius:12px;background:#222;color:white;cursor:pointer;font-weight:bold;transition:0.2s;}
+#sendBtn:hover{background:#333;}
+#loginModal,#subModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);justify-content:center;align-items:center;z-index:100;}
+#loginContent,#subContent{background:#111;padding:25px;border-radius:12px;width:320px;text-align:center;color:#fff;}
+#loginContent input,#subContent input,#loginContent select,#subContent select{width:90%;padding:8px;margin:8px 0;background:#000;color:#fff;border:1px solid #444;border-radius:8px;}
+#loginContent button,#subContent button{padding:10px 16px;margin-top:12px;border:none;border-radius:8px;background:#222;color:white;cursor:pointer;font-weight:bold;transition:0.2s;}
+#loginContent button:hover,#subContent button:hover{background:#333;}
+#imagesArea{display:none;padding:10px;flex-wrap:wrap;gap:10px;justify-content:flex-start;}
+#imagesArea img{width:150px;height:150px;border-radius:8px;cursor:pointer;transition:0.2s;}
+#imagesArea img:hover{transform:scale(1.05);}
+#dotsMenu{cursor:pointer;position:relative;font-size:22px;}
+#dotsOptions{display:none;position:absolute;right:10px;top:30px;background:#111;color:white;border:1px solid #444;border-radius:8px;padding:5px;z-index:10;}
+#dotsOptions button{display:block;width:100%;padding:6px 12px;border:none;background:none;cursor:pointer;text-align:left;color:white;font-weight:bold;}
+#dotsOptions button:hover{background:#222;border-radius:6px;}
+</style>
+</head>
+<body>
+
+<div id="leftPanel">
+  <div id="logo">🤖<span>GwYw</span></div>
+  <div id="menuLinks">
+    <a id="newChatBtn">New Chat</a>
+    <a id="searchBtn">Search Chats</a>
+    <a id="imagesBtn">Images</a>
+    <a id="uploadBtn">Upload File</a>
+  </div>
+  <div id="msgCounter">Free messages left: <span id="msgLeft">50</span></div>
+  <div id="adDiv">💰 Demo Ad / Affiliate</div>
+</div>
+
+<div id="rightPanel">
+  <div id="topBar">
+    <h2>AI Chat</h2>
+    <div id="dotsMenu">⋮
+      <div id="dotsOptions">
+        <button id="shareChat">Share</button>
+        <button id="clearChat">Clear</button>
+        <button id="exportChat">Export</button>
+      </div>
+    </div>
+  </div>
+  <div id="chatbox"></div>
+  <div id="imagesArea"></div>
+  <div id="inputArea">
+    <input type="text" id="userInput" placeholder="Type your message">
+    <button id="sendBtn">Send</button>
+  </div>
+</div>
+
+<!-- Login Modal -->
+<div id="loginModal">
+  <div id="loginContent">
+    <h3>Login / Signup</h3>
+    <input type="email" id="loginEmail" placeholder="Enter your email"><br>
+    <label>Gender:</label>
+    <select id="genderSelect"><option value="male">Male</option><option value="female">Female</option><option value="neutral" selected>Neutral</option></select><br>
+    <label>Language:</label>
+    <select id="langSelect"><option value="english" selected>English</option><option value="hindi">Hindi</option><option value="hinglish">Hinglish</option></select><br>
+    <label>Tone:</label>
+    <select id="toneSelect"><option value="friendly" selected>Friendly</option><option value="formal">Formal</option><option value="funny">Funny</option></select><br>
+    <button id="loginBtn">Login</button>
+  </div>
+</div>
+
+<!-- Subscription Modal -->
+<div id="subModal">
+  <div id="subContent">
+    <h3>🔥 Free messages low!</h3>
+    <p>Subscribe for ₹199 for unlimited & ad-free chat</p>
+    <button id="subCloseBtn">Close</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" style="display:none;">
+
+<script>
+let userGender="neutral", userLanguage="english", tone="friendly", isLoggedIn=false, isSubscribed=false;
+let msgLeft=50;
+const msgLeftSpan=document.getElementById("msgLeft");
+
+const loginModal=document.getElementById("loginModal");
+const loginBtn=document.getElementById("loginBtn");
+const profileName=document.getElementById("profileName");
+const subModal=document.getElementById("subModal");
+
+loginBtn.onclick=()=>{
+  const email=document.getElementById("loginEmail").value.trim();
+  if(email===""){alert("Enter your email"); return;}
+  profileName.textContent=email.split("@")[0];
+  userGender=document.getElementById("genderSelect").value;
+  userLanguage=document.getElementById("langSelect").value;
+  tone=document.getElementById("toneSelect").value;
+  isLoggedIn=true; loginModal.style.display="none";
+  isSubscribed=true; msgLeft=Infinity; document.getElementById("msgCounter").style.display="none";
+  document.getElementById("adDiv").style.display="none";
+};
+
+document.getElementById("subCloseBtn").onclick=()=>{ subModal.style.display="none"; };
+
+const chatbox=document.getElementById("chatbox");
+const userInput=document.getElementById("userInput");
+const sendBtn=document.getElementById("sendBtn");
+
+async function sendMessage(){
+  let input=userInput.value.trim(); if(input==="") return;
+  let pUser=document.createElement("p"); pUser.classList.add("user-msg"); pUser.textContent=input; chatbox.appendChild(pUser);
+  userInput.value="";
+
+  if(!isSubscribed){
+    msgLeft--; msgLeftSpan.textContent=msgLeft;
+    if(msgLeft>0 && msgLeft%10===0) subModal.style.display="flex";
+    if(msgLeft<=0){ subModal.style.display="flex"; return; }
+  }
+
+  let apiKey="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";
+  try{
+    let systemPrompt=`You are chatting with a ${userGender} user. Reply in ${userLanguage} and ${tone} tone.`;
+    let res=await fetch("https://openrouter.ai/api/v1/chat/completions",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+apiKey},
+      body:JSON.stringify({model:"gpt-3.5-turbo",messages:[{role:"system",content:systemPrompt},{role:"user",content:input}]})
+    });
+    let data=await res.json();
+    let reply=data.choices[0].message.content;
+    let pAI=document.createElement("p"); pAI.classList.add("ai-msg"); pAI.textContent=reply; chatbox.appendChild(pAI);
+  }catch(e){
+    let pAI=document.createElement("p"); pAI.classList.add("ai-msg"); pAI.textContent="Connection error ❌"; chatbox.appendChild(pAI);
+  }
+  chatbox.scrollTop=chatbox.scrollHeight;
+}
+
+sendBtn.onclick=sendMessage;
+userInput.addEventListener("keypress",e=>{ if(e.key==="Enter") sendMessage(); });
+
+document.getElementById("newChatBtn").onclick=()=>{ chatbox.innerHTML=""; msgLeft=isSubscribed?Infinity:50; msgLeftSpan.textContent=isSubscribed?"∞":msgLeft; };
+document.getElementById("searchBtn").onclick=()=>{
+  let term=prompt("Enter text to search:"); if(!term)return;
+  chatbox.querySelectorAll(".user-msg,.ai-msg").forEach(msg=>{msg.style.display=msg.textContent.includes(term)?"":"none";});
+};
+document.getElementById("imagesBtn").onclick=()=>{
+  const imagesArea=document.getElementById("imagesArea");
+  imagesArea.style.display=imagesArea.style.display==="flex"?"none":"flex";
+  imagesArea.innerHTML="";
+  for(let i=1;i<=6;i++){ let img=document.createElement("img"); img.src="https://picsum.photos/150?random="+i; imagesArea.appendChild(img);}
+};
+
+document.getElementById("uploadBtn").onclick=()=>{ document.getElementById("fileInput").click(); };
+document.getElementById("fileInput").addEventListener("change",(e)=>{ if(e.target.files.length>0) alert("File uploaded: "+e.target.files[0].name); });
+
+const dotsMenu=document.getElementById("dotsMenu");
+const dotsOptions=document.getElementById("dotsOptions");
+const shareChat=document.getElementById("shareChat");
+const clearChat=document.getElementById("clearChat");
+const exportChat=document.getElementById("exportChat");
+dotsMenu.onclick=()=>{ dotsOptions.style.display=dotsOptions.style.display==="block"?"none":"block"; };
+clearChat.onclick=()=>{ chatbox.innerHTML=""; msgLeft=isSubscribed?Infinity:50; msgLeftSpan.textContent=isSubscribed?"∞":msgLeft; };
+exportChat.onclick=()=>{
+  let text=""; chatbox.querySelectorAll("p").forEach(p=>{text+=p.textContent+"\n";});
+  let blob=new Blob([text],{type:"text/plain"}); let url=URL.createObjectURL(blob); let a=document.createElement("a"); a.href=url; a.download="chat.txt"; a.click(); URL.revokeObjectURL(url);
+};
+shareChat.onclick=()=>{ alert("Share coming soon 🚀"); };
+document.getElementById("adDiv").onclick=()=>{ alert("Demo ad clicked"); };
+</script>
+
+</body>
+</html>
